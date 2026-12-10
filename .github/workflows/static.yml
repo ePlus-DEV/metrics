@@ -4,6 +4,7 @@ name: Deploy static content to Pages
 on:
   workflow_run:
     workflows: ["Get Metrics"]
+    branches: [main]
     types: [completed]
 
   # Allows you to run this workflow manually from the Actions tab

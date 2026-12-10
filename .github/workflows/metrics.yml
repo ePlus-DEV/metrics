@@ -2,36 +2,63 @@ name: Get Metrics
 on:
   schedule: [{ cron: "0 0 * * *" }]
   workflow_dispatch:
-  push: { branches: ["master", "main"] }
+  push:
+    branches: [main, "feat/metrics-v2"]
+    paths:
+      - ".github/workflows/metrics.yml"
+      - ".github/workflows/static.yml"
+
+concurrency:
+  group: metrics-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
   github-metrics:
-    name: Github metrics
+    name: Generate and validate metrics
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     environment:
       name: production
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Clear temporary renders
+        run: sudo rm -rf /metrics_renders
       - name: Classic
-        uses: lowlighter/metrics@v3.34
+        continue-on-error: true
+        uses: gh-metrics/metrics@0252603d89e89b96f0413c3cb6b0649b64387ba9
         with:
+          output_action: none
+          plugins_errors_fatal: 'yes'
+          verify: 'yes'
+          notice_releases: 'no'
+          use_prebuilt_image: 'no'
           user: hoangsvit
           filename: img/classic.svg
           optimize: svg
-          experimental_features: --optimize-svg
           token: ${{ secrets.METRICS_TOKEN }}
           commits_authoring: hoangsvit
           base: header, activity, community, repositories, metadata
-          config_timezone: Asia/Saigon
+          config_timezone: Asia/Ho_Chi_Minh
           plugin_lines: yes
 
       - name: Achievements Compact display
-        uses: lowlighter/metrics@v3.34
+        continue-on-error: true
+        uses: gh-metrics/metrics@0252603d89e89b96f0413c3cb6b0649b64387ba9
         with:
+          output_action: none
+          plugins_errors_fatal: 'yes'
+          verify: 'yes'
+          notice_releases: 'no'
+          use_prebuilt_image: 'no'
           user: hoangsvit
           filename: img/achievements.compact.svg
           optimize: svg
-          experimental_features: --optimize-svg
           token: ${{ secrets.METRICS_TOKEN }}
           base: ""
           plugin_achievements: yes
@@ -41,64 +68,72 @@ jobs:
           plugin_achievements_threshold: C
 
       - name: Recent activity
-        uses: lowlighter/metrics@v3.34
+        continue-on-error: true
+        uses: gh-metrics/metrics@0252603d89e89b96f0413c3cb6b0649b64387ba9
         with:
+          output_action: none
+          plugins_errors_fatal: 'yes'
+          verify: 'yes'
+          notice_releases: 'no'
+          use_prebuilt_image: 'no'
           user: hoangsvit
           filename: img/activity.svg
           optimize: svg
-          experimental_features: --optimize-svg
           token: ${{ secrets.METRICS_TOKEN }}
           base: ""
           plugin_activity: yes
           plugin_activity_limit: 5
           plugin_activity_load: 300
           plugin_activity_days: 0
-          plugin_activity_visibility: all
+          plugin_activity_visibility: public
           plugin_activity_timestamps: no
           plugin_activity_filter: issue, pr, release, fork, review, ref/create
-          config_timezone: Asia/Saigon
+          config_timezone: Asia/Ho_Chi_Minh
 
       - name: Followers
-        uses: lowlighter/metrics@v3.34
+        continue-on-error: true
+        uses: gh-metrics/metrics@0252603d89e89b96f0413c3cb6b0649b64387ba9
         with:
+          output_action: none
+          plugins_errors_fatal: 'yes'
+          verify: 'yes'
+          notice_releases: 'no'
+          use_prebuilt_image: 'no'
           user: hoangsvit
           filename: img/people.followers.svg
           optimize: svg
-          experimental_features: --optimize-svg
           token: ${{ secrets.METRICS_TOKEN }}
           base: ""
           plugin_people: yes
           plugin_people_types: followers
 
       - name: Languages most used
-        uses: lowlighter/metrics@v3.34
+        continue-on-error: true
+        uses: gh-metrics/metrics@0252603d89e89b96f0413c3cb6b0649b64387ba9
         with:
+          output_action: none
+          plugins_errors_fatal: 'yes'
+          verify: 'yes'
+          notice_releases: 'no'
+          use_prebuilt_image: 'no'
+          user: hoangsvit
           filename: img/languages.svg
           optimize: svg
-          experimental_features: --optimize-svg
           token: ${{ secrets.METRICS_TOKEN }}
           base: ""
           plugin_languages: yes
 
-      - name: WakaTime
-        uses: lowlighter/metrics@v3.34
-        with:
-          filename: img/wakatime.svg
-          optimize: svg
-          experimental_features: --optimize-svg
-          plugin_wakatime_days: 365
-          token: NOT_NEEDED
-          base: ""
-          plugin_wakatime: yes
-          plugin_wakatime_sections: time, projects, projects-graphs, languages, languages-graphs, editors, os
-          plugin_wakatime_token: ${{ secrets.WAKATIME_TOKEN }}
-
       - name: LeetCode
-        uses: lowlighter/metrics@v3.34
+        continue-on-error: true
+        uses: gh-metrics/metrics@0252603d89e89b96f0413c3cb6b0649b64387ba9
         with:
+          output_action: none
+          plugins_errors_fatal: 'yes'
+          verify: 'yes'
+          notice_releases: 'no'
+          use_prebuilt_image: 'no'
           filename: img/leetcode.svg
           optimize: svg
-          experimental_features: --optimize-svg
           token: NOT_NEEDED
           base: ""
           plugin_leetcode_user: hoangsvit
@@ -106,13 +141,81 @@ jobs:
           plugin_leetcode_sections: solved, skills, recent
 
       - name: PageSpeed to eplus.dev
-        uses: lowlighter/metrics@v3.34
+        continue-on-error: true
+        uses: gh-metrics/metrics@0252603d89e89b96f0413c3cb6b0649b64387ba9
         with:
+          output_action: none
+          plugins_errors_fatal: 'yes'
+          verify: 'yes'
+          notice_releases: 'no'
+          use_prebuilt_image: 'no'
           filename: img/pagespeed-eplus.dev.svg
           optimize: svg
-          experimental_features: --optimize-svg
           token: NOT_NEEDED
           base: ""
           plugin_pagespeed: yes
           plugin_pagespeed_token: ${{ secrets.PAGESPEED_TOKEN }}
           plugin_pagespeed_url: https://eplus.dev
+
+      # WakaTime is paused: the fork still uses api_key authentication,
+      # which the stats endpoint rejects. Preserve the existing file until
+      # a Bearer OAuth-compatible renderer is available.
+      - name: Validate SVGs and stage only valid outputs
+        id: validate
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import shutil
+          import xml.etree.ElementTree as ET
+
+          names = ["classic.svg","achievements.compact.svg","activity.svg","people.followers.svg","languages.svg","leetcode.svg","pagespeed-eplus.dev.svg"]
+          invalid = []
+          valid = []
+          for name in names:
+              source = pathlib.Path("/metrics_renders/img") / name
+              try:
+                  root = ET.parse(source).getroot()
+                  if root.tag.rsplit("}", 1)[-1] != "svg":
+                      raise ValueError("not an SVG")
+                  for element in root.iter():
+                      classes = element.attrib.get("class", "").split()
+                      if "error" in classes:
+                          raise ValueError("embedded plugin error")
+                  if not any(e.tag.rsplit("}", 1)[-1] in ("text", "path", "foreignObject", "rect") for e in root.iter()):
+                      raise ValueError("empty render")
+                  if os.environ["GITHUB_REF"] == "refs/heads/main":
+                      target = pathlib.Path("img") / name
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copyfile(source, target)
+                  valid.append(name)
+              except (OSError, ET.ParseError, ValueError) as exc:
+                  invalid.append(name)
+                  print(f"::error::{name}: {exc}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## Metrics validation\n")
+              summary.write("\n".join(f"- ✅ {name}" for name in valid) + "\n")
+              summary.write("\n".join(f"- ❌ {name} — previous file retained" for name in invalid) + "\n")
+              summary.write("- ⏸️ WakaTime — OAuth migration required\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"invalid={len(invalid)}\n")
+          PY
+
+      - name: Publish validated SVGs
+        if: always() && steps.validate.outcome == 'success' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- img
+          if git diff --cached --quiet; then
+            echo "No metrics changes"
+            exit 0
+          fi
+          git commit -m "chore: update validated metrics"
+          git push origin HEAD:main
+
+      - name: Fail on invalid renders
+        if: always() && (steps.validate.outcome != 'success' || steps.validate.outputs.invalid != '0')
+        run: exit 1
