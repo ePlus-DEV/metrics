@@ -26,7 +26,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
       - name: Clear temporary renders
         run: sudo rm -rf /metrics_renders
       - name: Classic
